@@ -5,6 +5,7 @@ radiko.conf
 auth1
 auth2
 cookie.txt
+login
 
 # Downloaded station metadata
 *.xml
