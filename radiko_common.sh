@@ -2,11 +2,37 @@
 
 # Shared login and authentication functions for Radiko recording scripts.
 
+radiko_init_logging() {
+	local log_dir=${1}
+	local log_date
+
+	log_date=$(date '+%Y%m%d')
+	RADIKO_LOG_FILE="${log_dir}/${log_date}.log"
+
+	if ! mkdir -p "${log_dir}"; then
+		echo "failed to create log directory: ${log_dir}" >&2
+		return 1
+	fi
+
+	if ! touch "${RADIKO_LOG_FILE}"; then
+		echo "failed to create log file: ${RADIKO_LOG_FILE}" >&2
+		return 1
+	fi
+}
+
+radiko_log() {
+	local timestamp
+
+	timestamp=$(date '+%Y/%m/%d %H:%M:%S')
+	printf '[%s] %s\n' "${timestamp}" "${*}"
+	printf '[%s] %s\n' "${timestamp}" "${*}" >>"${RADIKO_LOG_FILE}"
+}
+
 radiko_load_config() {
 	local config_file=${1}
 
 	if [[ ! -f "${config_file}" ]]; then
-		echo "config file not found: ${config_file}" >&2
+		radiko_log "ERROR: config file not found: ${config_file}"
 		return 1
 	fi
 
@@ -14,7 +40,7 @@ radiko_load_config() {
 	source "${config_file}"
 
 	if [[ -z "${RADIKO_MAIL:-}" || -z "${RADIKO_PASS:-}" ]]; then
-		echo "RADIKO_MAIL or RADIKO_PASS is not configured" >&2
+		radiko_log "ERROR: RADIKO_MAIL or RADIKO_PASS is not configured"
 		return 1
 	fi
 }
@@ -28,12 +54,12 @@ radiko_login() {
 		--post-data="mail=${RADIKO_MAIL}&pass=${RADIKO_PASS}" \
 		--output-document=/dev/null \
 		https://radiko.jp/v4/api/member/login; then
-		echo "failed login" >&2
+		radiko_log "ERROR: failed login"
 		return 1
 	fi
 
 	if [[ ! -s "${RADIKO_COOKIE_FILE}" ]]; then
-		echo "failed login" >&2
+		radiko_log "ERROR: failed login"
 		return 1
 	fi
 }
@@ -52,7 +78,7 @@ radiko_auth1() {
 		--save-headers \
 		--output-document="${RADIKO_AUTH1_FILE}" \
 		https://radiko.jp/v2/api/auth1; then
-		echo "failed auth1 process" >&2
+		radiko_log "ERROR: failed auth1 process"
 		return 1
 	fi
 
@@ -61,7 +87,7 @@ radiko_auth1() {
 	RADIKO_KEY_LENGTH=$(perl -ne 'print $1 if(/x-radiko-keylength: (\d+)/i)' "${RADIKO_AUTH1_FILE}")
 
 	if [[ -z "${RADIKO_AUTH_TOKEN}" || -z "${RADIKO_KEY_OFFSET}" || -z "${RADIKO_KEY_LENGTH}" ]]; then
-		echo "invalid auth1 response" >&2
+		radiko_log "ERROR: invalid auth1 response"
 		return 1
 	fi
 }
@@ -89,12 +115,12 @@ radiko_auth2() {
 		--no-check-certificate \
 		--output-document="${RADIKO_AUTH2_FILE}" \
 		https://radiko.jp/v2/api/auth2; then
-		echo "failed auth2 process" >&2
+		radiko_log "ERROR: failed auth2 process"
 		return 1
 	fi
 
 	if [[ ! -s "${RADIKO_AUTH2_FILE}" ]]; then
-		echo "failed auth2 process" >&2
+		radiko_log "ERROR: failed auth2 process"
 		return 1
 	fi
 
@@ -116,12 +142,12 @@ radiko_get_stream_base_url() {
 	local base_url
 
 	if [[ ! "${channel}" =~ ^[A-Za-z0-9_-]+$ ]]; then
-		echo "invalid channel: ${channel}" >&2
+		radiko_log "ERROR: invalid channel: ${channel}"
 		return 1
 	fi
 
 	if [[ ! "${areafree}" =~ ^[01]$ || ! "${timefree}" =~ ^[01]$ ]]; then
-		echo "areafree and timefree must be either 0 or 1" >&2
+		radiko_log "ERROR: areafree and timefree must be either 0 or 1"
 		return 1
 	fi
 
@@ -131,16 +157,16 @@ radiko_get_stream_base_url() {
 	if ! wget -q \
 		--output-document="${station_xml}" \
 		"https://radiko.jp/v3/station/stream/pc_html5/${channel}.xml"; then
-		echo "failed to get stream information: ${channel}" >&2
+		radiko_log "ERROR: failed to get stream information: ${channel}"
 		return 1
 	fi
 
 	base_url=$(xmllint \
 		--xpath "string(/urls/url[@areafree=\"${areafree}\" and @timefree=\"${timefree}\"][1]/playlist_create_url)" \
-		"${station_xml}" | tr -d '\r\n')
+		"${station_xml}" 2>/dev/null | tr -d '\r\n')
 
 	if [[ -z "${base_url}" ]]; then
-		echo "stream URL not found: channel=${channel}, areafree=${areafree}, timefree=${timefree}" >&2
+		radiko_log "ERROR: stream URL not found: channel=${channel}, areafree=${areafree}, timefree=${timefree}"
 		return 1
 	fi
 

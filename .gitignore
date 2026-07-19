@@ -14,3 +14,6 @@ login
 *.aac
 *.m4a
 *.mp3
+
+# Runtime logs
+logs/

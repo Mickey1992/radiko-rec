@@ -5,8 +5,12 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=radiko_common.sh
 source "${script_dir}/radiko_common.sh"
 
+if ! radiko_init_logging "${script_dir}/logs"; then
+	exit 1
+fi
+
 if [[ $# -ne 3 ]]; then
-	echo "Usage: ${0} channel_name duration [output_basename]"
+	radiko_log "ERROR: Usage: ${0} channel_name duration [output_basename]"
 	exit 1
 fi
 
@@ -15,7 +19,7 @@ duration_minutes=${2}
 name=${3}
 
 if [[ ! "${duration_minutes}" =~ ^[1-9][0-9]*$ ]]; then
-	echo "duration must be a positive integer in minutes" >&2
+	radiko_log "ERROR: duration must be a positive integer in minutes"
 	exit 1
 fi
 
@@ -35,8 +39,7 @@ if ! radiko_authenticate; then
 	exit 1
 fi
 
-echo "authentication success"
-echo "areaid: ${RADIKO_AREA_ID}"
+radiko_log "authentication successful: areaid=${RADIKO_AREA_ID}"
 
 if ! base_url=$(radiko_get_stream_base_url "${channel}" 1 0); then
 	exit 1
@@ -46,10 +49,24 @@ stream_url="${base_url}?station_id=${channel}&l=15&lsid=ca026006298b034c44710d98
 output_dir="${script_dir}/${name}"
 mkdir -p "${output_dir}"
 
-ffmpeg -headers "X-Radiko-AuthToken: ${RADIKO_AUTH_TOKEN}" \
+output_file="${output_dir}/${name}_${date}.aac"
+radiko_log "recording started: channel=${channel}, duration=${duration_minutes} minutes, output=${output_file}"
+
+if ffmpeg_output=$(ffmpeg \
+	-loglevel warning \
+	-nostats \
+	-headers "X-Radiko-AuthToken: ${RADIKO_AUTH_TOKEN}" \
 	-http_seekable 0 \
 	-seekable 0 \
 	-i "${stream_url}" \
 	-t "${duration}" \
 	-c copy \
-	"${output_dir}/${name}_${date}.aac"
+	"${output_file}" 2>&1); then
+	radiko_log "recording completed: ${output_file}"
+else
+	while IFS= read -r line || [[ -n "${line}" ]]; do
+		radiko_log "ffmpeg: ${line}"
+	done <<<"${ffmpeg_output}"
+	radiko_log "ERROR: recording failed: channel=${channel}"
+	exit 1
+fi
