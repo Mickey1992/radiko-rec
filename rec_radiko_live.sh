@@ -53,7 +53,7 @@ if ! base_url=$(radiko_get_stream_base_url "${channel}" 1 0); then
 fi
 
 stream_url="${base_url}?station_id=${channel}&l=15&lsid=ca026006298b034c44710d98138d4027&type=b"
-output_dir="${script_dir}/output/${name}"
+output_dir="${script_dir}/output/live/${name}"
 mkdir -p "${output_dir}"
 
 output_file="${output_dir}/${name}_${recording_timestamp}.aac"

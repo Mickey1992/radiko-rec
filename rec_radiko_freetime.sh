@@ -36,8 +36,6 @@ if [[ "${end_at}" < "${start_at}" || "${end_at}" == "${start_at}" ]]; then
 fi
 
 start_date=${start_at:0:8}
-start_time=${start_at:8:6}
-execution_date=$(date '+%Y%m%d')
 
 # Keep authentication artifacts next to the scripts.
 RADIKO_COOKIE_FILE="${script_dir}/cookie.txt"
@@ -65,10 +63,10 @@ seek=${start_at}
 preroll=0
 stream_url="${base_url}?station_id=${channel}&start_at=${start_at}&ft=${start_at}&end_at=${end_at}&to=${end_at}&seek=${seek}&preroll=${preroll}&l=15&lsid=ca026006298b034c44710d98138d4027&type=b"
 
-output_dir="${script_dir}/output/${name}"
+output_dir="${script_dir}/output/freetime/${name}"
 mkdir -p "${output_dir}"
 
-output_file="${output_dir}/${name}_${start_date}_${start_time}_${execution_date}.aac"
+output_file="${output_dir}/${name}_${start_date}.aac"
 radiko_log "Time Free recording started: channel=${channel}, start_at=${start_at}, end_at=${end_at}, output=${output_file}"
 
 # The Time Free playlist is bounded by start_at and end_at.
