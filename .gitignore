@@ -1,1 +1,15 @@
+# Local credentials
 radiko.conf
+
+# Radiko authentication/session files
+auth1
+auth2
+cookie.txt
+
+# Downloaded station metadata
+*.xml
+
+# Recorded audio
+*.aac
+*.m4a
+*.mp3

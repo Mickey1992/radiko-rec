@@ -1,0 +1,3 @@
+# Copy this file to radiko.conf and replace the values with your Radiko account.
+RADIKO_MAIL=your-email@example.invalid
+RADIKO_PASS=your-password
