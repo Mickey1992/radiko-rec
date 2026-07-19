@@ -38,6 +38,7 @@ radiko_init_temp_workspace() {
 	fi
 
 	RADIKO_COOKIE_FILE="${RADIKO_TEMP_DIR}/cookie.txt"
+	RADIKO_LOGIN_RESPONSE_FILE="${RADIKO_TEMP_DIR}/login.json"
 	RADIKO_AUTH1_FILE="${RADIKO_TEMP_DIR}/auth1"
 	RADIKO_AUTH2_FILE="${RADIKO_TEMP_DIR}/auth2"
 	RADIKO_WORK_DIR="${RADIKO_TEMP_DIR}"
@@ -96,12 +97,13 @@ radiko_load_config() {
 # Log in to Radiko Premium and store the session cookies.
 radiko_login() {
 	rm -f "${RADIKO_COOKIE_FILE}"
+	rm -f "${RADIKO_LOGIN_RESPONSE_FILE}"
 
 	if ! wget -q \
 		--save-cookie="${RADIKO_COOKIE_FILE}" \
 		--keep-session-cookies \
 		--post-data="mail=${RADIKO_MAIL}&pass=${RADIKO_PASS}" \
-		--output-document=/dev/null \
+		--output-document="${RADIKO_LOGIN_RESPONSE_FILE}" \
 		https://radiko.jp/v4/api/member/login; then
 		radiko_log "ERROR: failed login"
 		return 1
@@ -109,6 +111,13 @@ radiko_login() {
 
 	if [[ ! -s "${RADIKO_COOKIE_FILE}" ]]; then
 		radiko_log "ERROR: failed login"
+		return 1
+	fi
+
+	RADIKO_SESSION=$(perl -0777 -ne 'print $1 if(/"radiko_session"\s*:\s*"([^"]+)"/)' "${RADIKO_LOGIN_RESPONSE_FILE}")
+
+	if [[ "${RADIKO_USE_SESSION_QUERY:-0}" == "1" && -z "${RADIKO_SESSION}" ]]; then
+		radiko_log "ERROR: radiko_session not found in login response"
 		return 1
 	fi
 }
@@ -153,6 +162,17 @@ radiko_build_partial_key() {
 
 # Complete authentication and obtain the listener's area ID.
 radiko_auth2() {
+	local auth2_url="https://radiko.jp/v2/api/auth2"
+
+	if [[ "${RADIKO_USE_SESSION_QUERY:-0}" == "1" ]]; then
+		if [[ ! "${RADIKO_SESSION}" =~ ^[A-Za-z0-9]+$ ]]; then
+			radiko_log "ERROR: invalid radiko_session"
+			return 1
+		fi
+
+		auth2_url="${auth2_url}?radiko_session=${RADIKO_SESSION}"
+	fi
+
 	rm -f "${RADIKO_AUTH2_FILE}"
 
 	if ! wget -q \
@@ -166,7 +186,7 @@ radiko_auth2() {
 		--load-cookies="${RADIKO_COOKIE_FILE}" \
 		--no-check-certificate \
 		--output-document="${RADIKO_AUTH2_FILE}" \
-		https://radiko.jp/v2/api/auth2; then
+		"${auth2_url}"; then
 		radiko_log "ERROR: failed auth2 process"
 		return 1
 	fi

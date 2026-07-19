@@ -46,6 +46,9 @@ if ! radiko_load_config "${script_dir}/radiko.conf"; then
 	exit 1
 fi
 
+# Bind the auth token to the logged-in Premium session for Time Free 30.
+RADIKO_USE_SESSION_QUERY=1
+
 if ! radiko_authenticate; then
 	exit 1
 fi
