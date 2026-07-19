@@ -1,13 +1,16 @@
-# RadikoRecorder
-You can record lossless audio from Radiko Server.
+# radiko-rec
+### rec_radiko_live
 
-## Requirements  
-* OS: macOS, Linux  
-* Commands: wget, rtmpdump  
+- 使い方
+  - sh rec_radiko.sh channel_name duration(min) filename
+  - 例）sh rec_radiko.sh QRR 5 QRR
 
-## Usage  
-First, do the following command:  
-`git clone https://github.com/GodCoderX/RadikoRecorder.git`  
-`cd YomeDownloader`  
-* Record lossless audio from Radiko Server:  
-`sh rec_radiko.sh channel_name duration [output_basename] [email] [password]`  
+### rec_radiko_timefree
+
+- TODO
+
+* 
+
+### プレミアムログイン
+
+- Radio.confにログイン情報を定義
