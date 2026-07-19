@@ -11,6 +11,8 @@ if ! radiko_init_logging "${script_dir}/logs"; then
 	exit 1
 fi
 
+RADIKO_LOG_CONTEXT="FREE|-|-"
+
 if [[ $# -ne 4 ]]; then
 	radiko_log "ERROR: Usage: ${0} channel start_at end_at output_basename"
 	radiko_log "ERROR: Time format: YYYYMMDDHHMMSS"
@@ -21,6 +23,7 @@ channel=${1}
 start_at=${2}
 end_at=${3}
 name=${4}
+RADIKO_LOG_CONTEXT="FREE|${channel}|${name}"
 
 if [[ ! "${start_at}" =~ ^[0-9]{14}$ || ! "${end_at}" =~ ^[0-9]{14}$ ]]; then
 	radiko_log "ERROR: start_at and end_at must use YYYYMMDDHHMMSS format"

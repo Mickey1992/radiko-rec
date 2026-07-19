@@ -24,10 +24,12 @@ radiko_init_logging() {
 # Write the same timestamped message to the console and the daily log file.
 radiko_log() {
 	local timestamp
+	local context
 
 	timestamp=$(date '+%Y/%m/%d %H:%M:%S')
-	printf '[%s] %s\n' "${timestamp}" "${*}"
-	printf '[%s] %s\n' "${timestamp}" "${*}" >>"${RADIKO_LOG_FILE}"
+	context=${RADIKO_LOG_CONTEXT:-SYSTEM}
+	printf '[%s] [%s] %s\n' "${timestamp}" "${context}" "${*}"
+	printf '[%s] [%s] %s\n' "${timestamp}" "${context}" "${*}" >>"${RADIKO_LOG_FILE}"
 }
 
 # Load local credentials and verify the required variables.

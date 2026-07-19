@@ -11,6 +11,8 @@ if ! radiko_init_logging "${script_dir}/logs"; then
 	exit 1
 fi
 
+RADIKO_LOG_CONTEXT="LIVE|-|-"
+
 if [[ $# -ne 3 ]]; then
 	radiko_log "ERROR: Usage: ${0} channel_name duration [output_basename]"
 	exit 1
@@ -19,6 +21,7 @@ fi
 channel=${1}
 duration_minutes=${2}
 name=${3}
+RADIKO_LOG_CONTEXT="LIVE|${channel}|${name}"
 
 if [[ ! "${duration_minutes}" =~ ^[1-9][0-9]*$ ]]; then
 	radiko_log "ERROR: duration must be a positive integer in minutes"
