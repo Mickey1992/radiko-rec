@@ -33,7 +33,7 @@ fi
 #		 https://radiko.jp/ap/member/login/login
 wget -q --save-cookie=$cookiefile \
 		--keep-session-cookies \
-		--post-data="mail=${RADIKO_MAIL}&pass=${RADIKO_MAIL}" \
+		--post-data="mail=${RADIKO_MAIL}&pass=${RADIKO_PASS}" \
 		https://radiko.jp/v4/api/member/login
 
 if [ ! -f $cookiefile ]; then
@@ -110,17 +110,18 @@ wget -q "https://radiko.jp/v3/station/stream/pc_html5/${channel}.xml"
 base_url=$(
   xmllint \
     --xpath 'string(/urls/url[@areafree="1" and @timefree="0"][1]/playlist_create_url)' \
-    ${channel}.xml
+    ${channel}.xml |
   tr -d '\r\n'
 )
 
 ## live
 stream_url="${base_url}?station_id=${channel}&l=15&lsid=ca026006298b034c44710d98138d4027&type=b"
 mkdir -p ${name}
+
 ffmpeg -headers "X-Radiko-AuthToken: ${authtoken}" \
 	-http_seekable 0 \
 	-seekable 0 \
-	-i ${stream_url} \
-	-t ${duration} \
+	-i "${stream_url}" \
+	-t "${duration}" \
 	-c copy \
 	"${name}/${name}_${date}.aac"
