@@ -2,6 +2,7 @@
 
 # Shared login and authentication functions for Radiko recording scripts.
 
+# Create the daily log file used by both cron jobs and interactive runs.
 radiko_init_logging() {
 	local log_dir=${1}
 	local log_date
@@ -20,6 +21,7 @@ radiko_init_logging() {
 	fi
 }
 
+# Write the same timestamped message to the console and the daily log file.
 radiko_log() {
 	local timestamp
 
@@ -28,6 +30,7 @@ radiko_log() {
 	printf '[%s] %s\n' "${timestamp}" "${*}" >>"${RADIKO_LOG_FILE}"
 }
 
+# Load local credentials and verify the required variables.
 radiko_load_config() {
 	local config_file=${1}
 
@@ -45,6 +48,7 @@ radiko_load_config() {
 	fi
 }
 
+# Log in to Radiko Premium and store the session cookies.
 radiko_login() {
 	rm -f "${RADIKO_COOKIE_FILE}"
 
@@ -64,6 +68,7 @@ radiko_login() {
 	fi
 }
 
+# Start Radiko authentication and extract the token and key range.
 radiko_auth1() {
 	rm -f "${RADIKO_AUTH1_FILE}"
 
@@ -92,6 +97,7 @@ radiko_auth1() {
 	fi
 }
 
+# Build the Base64 partial key requested by the auth1 response.
 radiko_build_partial_key() {
 	local auth_key="bcd151073c03b352e1ef2fd66c32209da9ca0afa"
 	local key_part
@@ -100,6 +106,7 @@ radiko_build_partial_key() {
 	RADIKO_PARTIAL_KEY=$(printf '%s' "${key_part}" | base64 | tr -d '\r\n')
 }
 
+# Complete authentication and obtain the listener's area ID.
 radiko_auth2() {
 	rm -f "${RADIKO_AUTH2_FILE}"
 
@@ -127,6 +134,7 @@ radiko_auth2() {
 	RADIKO_AREA_ID=$(perl -ne 'print $1 if(/^([^,]+),/i)' "${RADIKO_AUTH2_FILE}")
 }
 
+# Run the complete Premium login and authentication sequence.
 radiko_authenticate() {
 	radiko_login &&
 		radiko_auth1 &&
@@ -134,6 +142,8 @@ radiko_authenticate() {
 		radiko_auth2
 }
 
+# Download station metadata and return the URL matching the access modes.
+# Arguments: channel, areafree (0 or 1), timefree (0 or 1).
 radiko_get_stream_base_url() {
 	local channel=${1}
 	local areafree=${2}

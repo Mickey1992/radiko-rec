@@ -2,9 +2,11 @@
 
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+# Load functions shared with other Radiko recording scripts.
 # shellcheck source=radiko_common.sh
 source "${script_dir}/radiko_common.sh"
 
+# Initialize logging before validating arguments so cron failures are recorded.
 if ! radiko_init_logging "${script_dir}/logs"; then
 	exit 1
 fi
@@ -26,6 +28,7 @@ fi
 duration=$((duration_minutes * 60))
 recording_timestamp=$(date '+%Y%m%d_%H%M%S')
 
+# Keep authentication artifacts next to the scripts.
 RADIKO_COOKIE_FILE="${script_dir}/cookie.txt"
 RADIKO_AUTH1_FILE="${script_dir}/auth1"
 RADIKO_AUTH2_FILE="${script_dir}/auth2"
@@ -41,6 +44,7 @@ fi
 
 radiko_log "authentication successful: areaid=${RADIKO_AREA_ID}"
 
+# Live playback uses area-free access without time-free playback.
 if ! base_url=$(radiko_get_stream_base_url "${channel}" 1 0); then
 	exit 1
 fi
@@ -52,6 +56,7 @@ mkdir -p "${output_dir}"
 output_file="${output_dir}/${name}_${recording_timestamp}.aac"
 radiko_log "recording started: channel=${channel}, duration=${duration_minutes} minutes, output=${output_file}"
 
+# Copy the AAC stream without re-encoding it.
 if ffmpeg_output=$(ffmpeg \
 	-loglevel warning \
 	-nostats \
