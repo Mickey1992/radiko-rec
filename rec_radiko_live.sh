@@ -24,7 +24,7 @@ if [[ ! "${duration_minutes}" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 duration=$((duration_minutes * 60))
-date=$(date '+%Y%m%d')
+recording_timestamp=$(date '+%Y%m%d_%H%M%S')
 
 RADIKO_COOKIE_FILE="${script_dir}/cookie.txt"
 RADIKO_AUTH1_FILE="${script_dir}/auth1"
@@ -46,10 +46,10 @@ if ! base_url=$(radiko_get_stream_base_url "${channel}" 1 0); then
 fi
 
 stream_url="${base_url}?station_id=${channel}&l=15&lsid=ca026006298b034c44710d98138d4027&type=b"
-output_dir="${script_dir}/${name}"
+output_dir="${script_dir}/output/${name}"
 mkdir -p "${output_dir}"
 
-output_file="${output_dir}/${name}_${date}.aac"
+output_file="${output_dir}/${name}_${recording_timestamp}.aac"
 radiko_log "recording started: channel=${channel}, duration=${duration_minutes} minutes, output=${output_file}"
 
 if ffmpeg_output=$(ffmpeg \

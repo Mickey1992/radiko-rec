@@ -11,6 +11,7 @@ login
 *.xml
 
 # Recorded audio
+output/
 *.aac
 *.m4a
 *.mp3
