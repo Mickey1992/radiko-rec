@@ -21,6 +21,49 @@ radiko_init_logging() {
 	fi
 }
 
+# Create an isolated workspace for authentication and station metadata.
+radiko_init_temp_workspace() {
+	RADIKO_TEMP_ROOT=${1}
+
+	if ! mkdir -p "${RADIKO_TEMP_ROOT}"; then
+		radiko_log "ERROR: failed to create temporary directory: ${RADIKO_TEMP_ROOT}"
+		return 1
+	fi
+
+	RADIKO_TEMP_DIR=$(mktemp -d "${RADIKO_TEMP_ROOT}/radiko-rec.XXXXXX")
+
+	if [[ -z "${RADIKO_TEMP_DIR}" || ! -d "${RADIKO_TEMP_DIR}" ]]; then
+		radiko_log "ERROR: failed to create temporary workspace"
+		return 1
+	fi
+
+	RADIKO_COOKIE_FILE="${RADIKO_TEMP_DIR}/cookie.txt"
+	RADIKO_AUTH1_FILE="${RADIKO_TEMP_DIR}/auth1"
+	RADIKO_AUTH2_FILE="${RADIKO_TEMP_DIR}/auth2"
+	RADIKO_WORK_DIR="${RADIKO_TEMP_DIR}"
+
+	radiko_log "temporary workspace created: ${RADIKO_TEMP_DIR}"
+	trap 'radiko_cleanup_temp_workspace "${?}"' EXIT
+}
+
+# Remove a successful run's workspace, but preserve failed runs for debugging.
+radiko_cleanup_temp_workspace() {
+	local exit_code=${1}
+
+	if [[ "${exit_code}" -ne 0 ]]; then
+		radiko_log "temporary workspace preserved after failure: ${RADIKO_TEMP_DIR}"
+		return
+	fi
+
+	if [[ -n "${RADIKO_TEMP_DIR:-}" && -d "${RADIKO_TEMP_DIR}" ]]; then
+		rm -rf -- "${RADIKO_TEMP_DIR}"
+	fi
+
+	if [[ -n "${RADIKO_TEMP_ROOT:-}" && -d "${RADIKO_TEMP_ROOT}" ]]; then
+		rmdir "${RADIKO_TEMP_ROOT}" 2>/dev/null || true
+	fi
+}
+
 # Write the same timestamped message to the console and the daily log file.
 radiko_log() {
 	local timestamp

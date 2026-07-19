@@ -21,3 +21,6 @@ output/
 
 # Runtime logs
 logs/
+
+# Temporary authentication workspaces
+tmp/

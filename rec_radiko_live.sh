@@ -31,11 +31,10 @@ fi
 duration=$((duration_minutes * 60))
 recording_timestamp=$(date '+%Y%m%d_%H%M%S')
 
-# Keep authentication artifacts next to the scripts.
-RADIKO_COOKIE_FILE="${script_dir}/cookie.txt"
-RADIKO_AUTH1_FILE="${script_dir}/auth1"
-RADIKO_AUTH2_FILE="${script_dir}/auth2"
-RADIKO_WORK_DIR="${script_dir}"
+# Keep authentication artifacts isolated from concurrent recording processes.
+if ! radiko_init_temp_workspace "${script_dir}/tmp"; then
+	exit 1
+fi
 
 if ! radiko_load_config "${script_dir}/radiko.conf"; then
 	exit 1
